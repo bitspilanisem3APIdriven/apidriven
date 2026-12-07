@@ -1,10 +1,12 @@
 """Solar power data pipeline (Prefect).
 
-Run once:  python pipeline.py
-Schedule:  python pipeline.py --serve   (every 2 minutes, logs on Prefect Cloud)
+Run once with ``python pipeline.py`` or serve locally with
+``python pipeline.py --serve``. For Cloud-managed runs, deploy
+``pipeline.py:solar_pipeline`` from the source repository.
 """
 import os
 import sys
+from pathlib import Path
 
 import matplotlib
 
@@ -16,16 +18,18 @@ from prefect import flow, get_run_logger, task
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import MinMaxScaler
 
-PLOTS = "output/plots"
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_DIR = PROJECT_DIR / "data"
+PLOTS = PROJECT_DIR / "output" / "plots"
 
 
 @task(name="data-ingestion")
 def ingest():
     log = get_run_logger()
-    gen1 = pd.read_csv("data/Plant_1_Generation_Data.csv")
-    gen2 = pd.read_csv("data/Plant_2_Generation_Data.csv")
-    weather1 = pd.read_csv("data/Plant_1_Weather_Sensor_Data.csv")
-    weather2 = pd.read_csv("data/Plant_2_Weather_Sensor_Data.csv")
+    gen1 = pd.read_csv(DATA_DIR / "Plant_1_Generation_Data.csv")
+    gen2 = pd.read_csv(DATA_DIR / "Plant_2_Generation_Data.csv")
+    weather1 = pd.read_csv(DATA_DIR / "Plant_1_Weather_Sensor_Data.csv")
+    weather2 = pd.read_csv(DATA_DIR / "Plant_2_Weather_Sensor_Data.csv")
 
     # plant 1 dates are day-first, the other files are year-first
     gen1["DATE_TIME"] = pd.to_datetime(gen1["DATE_TIME"], format="%d-%m-%Y %H:%M")
@@ -81,28 +85,28 @@ def eda(df):
 
     plt.figure(figsize=(7, 5))
     sns.heatmap(corr, annot=True, cmap="coolwarm")
-    plt.savefig(f"{PLOTS}/correlation_heatmap.png")
+    plt.savefig(PLOTS / "correlation_heatmap.png")
     plt.close()
 
     sns.histplot(df["AC_POWER"], bins=40)
-    plt.savefig(f"{PLOTS}/ac_power_distribution.png")
+    plt.savefig(PLOTS / "ac_power_distribution.png")
     plt.close()
 
     sns.histplot(df["IRRADIATION"], bins=40)
-    plt.savefig(f"{PLOTS}/irradiation_distribution.png")
+    plt.savefig(PLOTS / "irradiation_distribution.png")
     plt.close()
 
     sns.boxplot(data=df, x="PLANT", y="AC_POWER")
-    plt.savefig(f"{PLOTS}/ac_power_by_plant.png")
+    plt.savefig(PLOTS / "ac_power_by_plant.png")
     plt.close()
 
     sample = df.sample(5000, random_state=1)
     sns.scatterplot(data=sample, x="IRRADIATION", y="DC_POWER", hue="PLANT", s=10)
-    plt.savefig(f"{PLOTS}/irradiation_vs_dc_power.png")
+    plt.savefig(PLOTS / "irradiation_vs_dc_power.png")
     plt.close()
 
     sns.lineplot(data=df, x="HOUR", y="AC_POWER", hue="PLANT")
-    plt.savefig(f"{PLOTS}/ac_power_by_hour.png")
+    plt.savefig(PLOTS / "ac_power_by_hour.png")
     plt.close()
     log.info("Charts saved in %s", PLOTS)
     return df
@@ -120,7 +124,7 @@ def feature_importance(df):
 
     importance.sort_values().plot(kind="barh")
     plt.tight_layout()
-    plt.savefig(f"{PLOTS}/feature_importance.png")
+    plt.savefig(PLOTS / "feature_importance.png")
     plt.close()
     return importance
 
@@ -128,6 +132,7 @@ def feature_importance(df):
 @flow(name="solar-power-pipeline")
 def solar_pipeline():
     log = get_run_logger()
+    PLOTS.mkdir(parents=True, exist_ok=True)
     log.info("Pipeline started")
     df = ingest()
     df = preprocess(df)
