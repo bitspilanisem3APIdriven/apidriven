@@ -60,7 +60,7 @@ def preprocess(df):
     df_norm = df.copy()
     df_norm[num_cols] = MinMaxScaler().fit_transform(df[num_cols])
     log.info("Normalized data (min/max):\n%s", df_norm[num_cols].describe().loc[["min", "max"]])
-    return df
+    return df_norm
 
 
 @task(name="exploratory-data-analysis")
