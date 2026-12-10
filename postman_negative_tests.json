@@ -1,0 +1,99 @@
+{
+  "info": {
+    "_postman_id": "5a907e13-ba43-4725-a522-1279f6d2dd2d",
+    "name": "Solar API Negative Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60788191",
+    "_collection_link": "https://go.postman.co/collection/60788191-5a907e13-ba43-4725-a522-1279f6d2dd2d?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Invalid Request Body",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{api_key}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"limit\": \"invalid\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/flows/filter",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "flows",
+            "filter"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid API key",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalid_test_key",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/flows/filter",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "flows",
+            "filter"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "pm.test(\"Invalid authentication is rejected\", function () {",
+          "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "api_key",
+      "secret": true
+    }
+  ]
+}
